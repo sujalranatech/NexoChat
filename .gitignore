@@ -1,0 +1,8 @@
+node_modules/
+**/test-results/
+**/playwright-report/
+**/.local-test.env
+.vercel/
+**/.vercel/
+.env*
+!.env.example

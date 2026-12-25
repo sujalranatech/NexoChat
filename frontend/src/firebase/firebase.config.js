@@ -1,6 +1,5 @@
 // Import the functions you need from the SDKs you need
 import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 // TODO: Add SDKs for Firebase products that you want to use
@@ -9,14 +8,13 @@ import { getFirestore } from "firebase/firestore";
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "AIzaSyD0T_MkRIotf-o48OKfjczhz6hYks6FNno",
-  authDomain: "social-media-212a7.firebaseapp.com",
-  databaseURL: "https://social-media-212a7-default-rtdb.firebaseio.com",
-  projectId: "social-media-212a7",
-  storageBucket: "social-media-212a7.firebasestorage.app",
-  messagingSenderId: "652756039112",
-  appId: "1:652756039112:web:37f0da22cc89d761f9fcfd",
-  measurementId: "G-Z2DNJY2E60"
+  apiKey: "AIzaSyB4H6KllXIMFPBFfQGt7SRevVUqoktkFVQ",
+  authDomain: "nexochat-49933.firebaseapp.com",
+  projectId: "nexochat-49933",
+  storageBucket: "nexochat-49933.firebasestorage.app",
+  messagingSenderId: "282079946183",
+  appId: "1:282079946183:web:2fd70dfdff3d19c5f8e5e2",
+  measurementId: "G-JC9YW3MMKX",
 };
 
 const app = initializeApp(firebaseConfig);

@@ -1,99 +1,133 @@
-import { useState, useRef } from "react";
-import { BsSend, BsImage } from "react-icons/bs";
-import { IoClose } from "react-icons/io5";
+import { useEffect, useRef, useState } from "react";
+import { IoAdd, IoArrowUp, IoClose } from "react-icons/io5";
 import useSendMessage from "../../hooks/useSendMessage";
-
-const MessageInput = () => {
-    const [message, setMessage] = useState("");
-    const [selectedImage, setSelectedImage] = useState(null);
-    const fileInputRef = useRef(null);
-    const { loading, sendMessage } = useSendMessage();
-
-    const handleImageChange = (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        if (!file.type.startsWith("image/")) {
-            alert("Please select an image file");
-            return;
-        }
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onloadend = () => setSelectedImage(reader.result);
-    };
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        if (!message.trim() && !selectedImage) return;
-        await sendMessage({ text: message, image: selectedImage });
-        setMessage("");
-        setSelectedImage(null);
-        if (fileInputRef.current) fileInputRef.current.value = "";
-    };
-
-    const handleKeyDown = (e) => {
-        if (e.key === 'Escape' && selectedImage) {
-            setSelectedImage(null);
-            if (fileInputRef.current) fileInputRef.current.value = "";
-        }
-    };
-
-    return (
-        <div className='px-6 py-4 bg-base-200 border-t border-base-300 flex flex-col gap-3 transition-all'>
-            
-            {selectedImage && (
-                <div className='relative w-32 h-32 self-start'>
-                    <img 
-                        src={selectedImage} 
-                        alt='Preview' 
-                        className='w-full h-full object-cover rounded-xl border-2 border-base-300 shadow-lg'
-                    />
-                    <button
-                        onClick={() => {
-                            setSelectedImage(null);
-                            if (fileInputRef.current) fileInputRef.current.value = "";
-                        }}
-                        className='absolute -top-2 -right-2 bg-base-200 text-base-content rounded-full p-1.5 border border-base-300 hover:bg-red-500 hover:text-white hover:border-red-500 transition-all shadow-md'
-                        type='button'
-                    >
-                        <IoClose className='w-4 h-4' />
-                    </button>
-                </div>
-            )}
-
-            <form onSubmit={handleSubmit} className='w-full relative flex items-center'>
-                <button
-                    type='button'
-                    onClick={() => fileInputRef.current?.click()}
-                    className='absolute left-2 p-2.5 rounded-full text-base-content/50 hover:text-blue-500 hover:bg-base-300 transition-all flex items-center justify-center z-10'
-                >
-                    <BsImage className="w-5 h-5" />
-                </button>
-
-                <input type="file" accept="image/*" hidden ref={fileInputRef} onChange={handleImageChange} />
-
-                <input
-                    type='text'
-                    className='border text-sm rounded-full block w-full py-3.5 pl-14 pr-14 bg-base-100 border-base-300 text-base-content focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder:text-base-content/30'
-                    placeholder='Type a message...'
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                />
-
-                <button 
-                    type='submit' 
-                    className={`absolute right-2 p-2.5 rounded-full flex items-center justify-center z-10 transition-all ${
-                        (message.trim() || selectedImage) && !loading
-                            ? 'text-white bg-blue-600 hover:bg-blue-700 shadow-md' 
-                            : 'text-base-content/30 hover:bg-base-300'
-                    }`}
-                    disabled={loading || (!message.trim() && !selectedImage)}
-                >
-                    {loading ? <span className='loading loading-spinner loading-sm'></span> : <BsSend className="w-4 h-4 ml-0.5" />}
-                </button>
-            </form>
+import { useSocketContext } from "../../context/socketContext";
+import useConversation from "../../zustand/useConversation";
+export default function MessageInput() {
+  const [message, setMessage] = useState("");
+  const [image, setImage] = useState(null);
+  const [fileError, setFileError] = useState("");
+  const input = useRef(null);
+  const { loading, sendMessage, error } = useSendMessage();
+  const { socket, connected } = useSocketContext();
+  const receiverId = useConversation(
+    (state) => state.selectedConversation?._id,
+  );
+  const typingTimer = useRef(null);
+  useEffect(
+    () => () => {
+      clearTimeout(typingTimer.current);
+      socket?.emit("stopTyping", { receiverId });
+    },
+    [socket, receiverId],
+  );
+  const stopTyping = () => {
+    clearTimeout(typingTimer.current);
+    socket?.emit("stopTyping", { receiverId });
+  };
+  const clearImage = () => {
+    setImage(null);
+    if (input.current) input.current.value = "";
+  };
+  const selectImage = (e) => {
+    const file = e.target.files[0];
+    setFileError("");
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setFileError("Choose an image file.");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFileError("Choose an image smaller than 5 MB.");
+      e.target.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setImage(reader.result);
+    reader.onerror = () => setFileError("This image could not be read.");
+    reader.readAsDataURL(file);
+  };
+  const submit = async (e) => {
+    e.preventDefault();
+    if (loading || (!message.trim() && !image)) return;
+    stopTyping();
+    const success = await sendMessage({ text: message.trim(), image });
+    if (success) {
+      setMessage("");
+      clearImage();
+    }
+  };
+  return (
+    <div className="composer">
+      {(fileError || error) && (
+        <p className="form-error mb-3" role="alert">
+          {fileError || error}
+        </p>
+      )}
+      {image && (
+        <div className="relative mb-3 w-24">
+          <img
+            src={image}
+            alt="Attachment preview"
+            className="size-24 rounded-xl object-cover"
+          />
+          <button
+            className="icon-button absolute -right-3 -top-3 bg-white shadow-sm"
+            aria-label="Remove attachment"
+            onClick={clearImage}
+          >
+            <IoClose size={18} />
+          </button>
         </div>
-    );
-};
-
-export default MessageInput;
+      )}
+      <form className="composer-row" onSubmit={submit}>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Attach an image"
+          disabled={loading}
+          onClick={() => input.current?.click()}
+        >
+          <IoAdd size={26} />
+        </button>
+        <input
+          aria-label="Choose image attachment"
+          type="file"
+          hidden
+          accept="image/*"
+          ref={input}
+          onChange={selectImage}
+        />
+        <input
+          aria-label="Message"
+          className="composer-input"
+          placeholder="Message…"
+          value={message}
+          onChange={(e) => {
+            setMessage(e.target.value);
+            if (e.target.value.trim() && connected) {
+              socket?.emit("typing", { receiverId });
+              clearTimeout(typingTimer.current);
+              typingTimer.current = setTimeout(stopTyping, 1500);
+            } else stopTyping();
+          }}
+          onBlur={stopTyping}
+          maxLength={5000}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") clearImage();
+          }}
+          disabled={loading}
+        />
+        <button
+          type="submit"
+          className="send-button"
+          aria-label={loading ? "Sending message" : "Send message"}
+          disabled={loading || (!message.trim() && !image)}
+        >
+          <IoArrowUp size={22} />
+        </button>
+      </form>
+    </div>
+  );
+}

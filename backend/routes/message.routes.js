@@ -1,10 +1,14 @@
 import express from "express";
-import { getMessages, sendMessage } from "../controllers/message.controller.js";
+import {
+  getMessages,
+  sendMessage,
+  markRead,
+} from "../controllers/message.controller.js";
 import protectRoute from "../middleware/protectRoute.js";
-
+import { sendLimiter, uploadLimiter } from "../config/security.js";
 const router = express.Router();
-
-router.get("/:id", protectRoute ,getMessages)
-router.post("/send/:id", protectRoute ,sendMessage)
-
+router.use(protectRoute);
+router.get("/:id", getMessages);
+router.post("/send/:id", sendLimiter, uploadLimiter, sendMessage);
+router.put("/:id/read", markRead);
 export default router;

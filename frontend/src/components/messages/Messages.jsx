@@ -1,39 +1,93 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import useGetMessages from "../../hooks/useGetMessages";
-import MessageSkeleton from "../skeletons/MessageSkeleton";
+import useReadMessages from "../../hooks/useReadMessages";
 import Message from "./Message";
-import useListenMessages from "../../hooks/useListenMessages";
-
-const Messages = () => {
-  const { messages, loading } = useGetMessages();
-  useListenMessages();
-  const lastMessageRef = useRef();
-
-  useEffect(() => {
-    setTimeout(() => {
-      lastMessageRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, 100)
-  }, [messages])
-
+export default function Messages() {
+  const { messages, loading, error, reload, hasMore, loadOlder, loadingOlder } =
+    useGetMessages();
+  useReadMessages();
+  const list = useRef(null),
+    anchor = useRef(null),
+    nearBottom = useRef(true),
+    first = useRef(true);
+  useLayoutEffect(() => {
+    const element = list.current;
+    if (!element) return;
+    if (anchor.current) {
+      element.scrollTop =
+        element.scrollHeight - anchor.current.height + anchor.current.top;
+      anchor.current = null;
+    } else if (messages.length && (first.current || nearBottom.current)) {
+      element.scrollTop = element.scrollHeight;
+      first.current = false;
+    }
+  }, [messages]);
+  const older = async () => {
+    const element = list.current;
+    if (!element || loadingOlder) return;
+    anchor.current = { height: element.scrollHeight, top: element.scrollTop };
+    if (!(await loadOlder())) anchor.current = null;
+  };
   return (
-    <div className="px-4 flex-1 overflow-auto">
-      {!loading && messages.length > 0 && messages.map((message) => (
-        <div key={message._id} ref={lastMessageRef}>
-          <Message message={message} />
+    <div
+      ref={list}
+      className="message-list"
+      role="log"
+      aria-label="Message history"
+      aria-live="polite"
+      aria-busy={loading}
+      onScroll={(event) => {
+        const element = event.currentTarget;
+        nearBottom.current =
+          element.scrollHeight - element.scrollTop - element.clientHeight < 100;
+        if (element.scrollTop < 30 && hasMore && !loadingOlder && !loading)
+          void older();
+      }}
+    >
+      {hasMore && (
+        <div className="mb-4 text-center">
+          <button
+            className="text-button"
+            onClick={older}
+            disabled={loadingOlder}
+          >
+            {loadingOlder ? "Loading older messages…" : "Load older messages"}
+          </button>
         </div>
+      )}
+      {loading && !messages.length && (
+        <div className="space-y-4" aria-label="Loading messages">
+          <div className="loading-placeholder h-14 w-48" />
+          <div className="loading-placeholder ml-auto h-14 w-40" />
+        </div>
+      )}
+      {error && (
+        <div>
+          <p role="alert" className="form-error">
+            {error}
+          </p>
+          <button onClick={reload} className="text-button">
+            Try again
+          </button>
+        </div>
+      )}
+      {messages.map((message) => (
+        <Message
+          key={
+            message.clientMessageId
+              ? message.senderId + ":" + message.clientMessageId
+              : message._id
+          }
+          message={message}
+        />
       ))}
-
-      {loading && [...Array(3)].map((_, idx) => <MessageSkeleton key={idx} />)}
-
-      {!loading && messages.length === 0 && (
-        <div className="flex items-center justify-center w-full h-full">
-          <p className="text-center text-base-content/50 font-medium bg-base-200 px-6 py-2 rounded-full border border-base-300 shadow-sm">
-            Send a message to start a conversation
+      {!loading && !error && !messages.length && (
+        <div className="flex h-full items-center justify-center">
+          <p className="text-center text-sm subtle">
+            A fresh conversation. Send the first hello.
           </p>
         </div>
       )}
     </div>
-  )
+  );
 }
-
-export default Messages;

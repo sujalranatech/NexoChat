@@ -1,0 +1,7 @@
+{
+  "name": "nexochat-workspace",
+  "private": true,
+  "scripts": {
+    "test:all": "node scripts/verify.mjs"
+  }
+}

@@ -12,8 +12,10 @@ dist
 dist-ssr
 *.local
 .env
+*.env
 .gitignore
 *.json
+!package-lock.json
 
 # Editor directories and files
 .vscode/*

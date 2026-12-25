@@ -1,40 +1,63 @@
+import { IoChatbubblesOutline, IoChevronBack } from "react-icons/io5";
 import useConversation from "../../zustand/useConversation";
-import MessageInput from "./MessageInput";
+import { useSocketContext } from "../../context/socketContext";
+import Avatar from "../Avatar";
 import Messages from "./Messages";
-import { TiMessages } from "react-icons/ti";
-
-const MessageContainer = () => {
-    const { selectedConversation } = useConversation();
-
-    return (
-        <div className='flex flex-col flex-1 bg-base-100'>
-            {!selectedConversation ? (
-                <NoChatSelected />
-            ) : (
-                <>
-                    <div className='bg-base-200 px-6 py-4 border-b border-base-300 flex items-center gap-3 z-10 shadow-sm'>
-                        <span className='text-base-content/50 font-medium text-sm'>To:</span>{" "}
-                        <span className='text-base-content font-bold tracking-wide'>{selectedConversation.fullName}</span>
-                    </div>
-                    
-                    <Messages />
-                    <MessageInput />
-                </>
-            )}
-        </div>
-    );
-};
-
-const NoChatSelected = () => {
-    return (
-        <div className='flex items-center justify-center w-full h-full'>
-            <div className='px-4 text-center sm:text-lg md:text-xl text-base-content font-semibold flex flex-col items-center gap-4'>
-                <p className="text-3xl font-bold">Welcome to <span className="text-blue-500">NexoChat</span></p>
-                <p className="text-base-content/50 font-medium text-base">Select a chat to start messaging</p>
-                <TiMessages className='text-6xl md:text-8xl text-blue-500 opacity-80 drop-shadow-lg' />
+import MessageInput from "./MessageInput";
+export default function MessageContainer() {
+  const { selectedConversation, setSelectedConversation } = useConversation();
+  const { onlineUsers, connected, typingUsers } = useSocketContext();
+  return (
+    <section className="conversation-pane" aria-label="Messages">
+      {selectedConversation ? (
+        <>
+          <header className="chat-header">
+            <button
+              className="icon-button md:hidden"
+              aria-label="Back to conversations"
+              onClick={() => setSelectedConversation(null)}
+            >
+              <IoChevronBack size={24} />
+            </button>
+            <Avatar user={selectedConversation} className="size-10" />
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-sm font-semibold">
+                {selectedConversation.fullName}
+              </h2>
+              <p className="mt-1 text-xs subtle">
+                {typingUsers[selectedConversation._id]
+                  ? "Typing…"
+                  : onlineUsers.includes(selectedConversation._id)
+                    ? "Online"
+                    : "Offline"}
+              </p>
             </div>
+            {!connected && (
+              <span role="status" className="text-xs subtle">
+                Reconnecting…
+              </span>
+            )}
+          </header>
+          <Messages key={selectedConversation._id} />
+          <MessageInput key={selectedConversation._id} />
+        </>
+      ) : (
+        <div className="empty-state">
+          <span className="empty-state-icon">
+            <IoChatbubblesOutline />
+          </span>
+          <h2>A little closer, one message at a time.</h2>
+          <p>Choose someone from your conversations and say hello.</p>
+          <button
+            className="text-button mt-4"
+            onClick={() =>
+              document.getElementById("conversation-search")?.focus()
+            }
+          >
+            Find someone to chat with
+          </button>
         </div>
-    );
-};
-
-export default MessageContainer;
+      )}
+    </section>
+  );
+}

@@ -1,42 +1,79 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import { auth } from "../firebase/firebase.config"; 
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { auth } from "../firebase/firebase.config";
 import { onAuthStateChanged } from "firebase/auth";
+import toast from "react-hot-toast";
+import useConversation from "../zustand/useConversation";
 
 export const AuthContext = createContext();
-
-export const useAuthContext = () => {
-    return useContext(AuthContext);
-};
+export const useAuthContext = () => useContext(AuthContext);
 
 export const AuthContextProvider = ({ children }) => {
-    // 1. Initialize state by checking localStorage FIRST for custom backend users
-    const [authUser, setAuthUser] = useState(() => {
-        const localUser = localStorage.getItem("chat-user");
-        return localUser ? JSON.parse(localUser) : null;
-    });
-    const [loading, setLoading] = useState(true);
+  const [authUser, setAuthUserState] = useState(null);
+  const setAuthUser = useCallback((user) => {
+    useConversation.getState().setOwner(user?._id || null);
+    setAuthUserState(user);
+  }, []);
+  const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-            if (firebaseUser) {
-                // If Firebase recognizes a Google user, use that
-                setAuthUser(firebaseUser);
+  useEffect(() => {
+    let active = true;
+    let revision = 0;
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      const currentRevision = ++revision;
+      try {
+        let user = null;
+        if (firebaseUser) {
+          const token = await firebaseUser.getIdToken();
+          const res = await fetch("/api/users/me", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const profile = await res.json();
+          if (!res.ok)
+            throw new Error(profile.error || "Unable to load your profile");
+          user = { ...profile, uid: firebaseUser.uid };
+        } else {
+          const localUser = localStorage.getItem("chat-user");
+          if (localUser) {
+            const response = await fetch("/api/users/me");
+            if (response.ok) {
+              user = await response.json();
+              localStorage.setItem("chat-user", JSON.stringify(user));
             } else {
-                // If Firebase has no user, double-check localStorage so we don't accidentally overwrite a custom login with 'null'
-                const localUser = localStorage.getItem("chat-user");
-                if (!localUser) {
-                    setAuthUser(null);
-                }
+              localStorage.removeItem("chat-user");
             }
-            setLoading(false);
-        });
+          }
+        }
+        if (active && currentRevision === revision) setAuthUser(user);
+      } catch (error) {
+        if (active && currentRevision === revision) {
+          setAuthUser(null);
+          toast.error(error.message);
+        }
+      } finally {
+        if (active && currentRevision === revision) setLoading(false);
+      }
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [setAuthUser]);
 
-        return () => unsubscribe();
-    }, []);
-
-    return (
-        <AuthContext.Provider value={{ authUser, setAuthUser, loading }}>
-            {!loading && children}
-        </AuthContext.Provider>
-    );
+  return (
+    <AuthContext.Provider value={{ authUser, setAuthUser, loading }}>
+      {loading ? (
+        <div className="auth-page" role="status">
+          <p className="subtle">Opening NexoChat…</p>
+        </div>
+      ) : (
+        children
+      )}
+    </AuthContext.Provider>
+  );
 };

@@ -1,48 +1,76 @@
-import { useAuthContext } from '../../context/AuthContext'
-import { extractTime } from '../../utils/extractTime';
-import useConversation from '../../zustand/useConversation';
-
-const Message = ({ message }) => {
+import { useAuthContext } from "../../context/AuthContext";
+import useConversation from "../../zustand/useConversation";
+import { extractTime } from "../../utils/extractTime";
+import Avatar from "../Avatar";
+import useSendMessage from "../../hooks/useSendMessage";
+export default function Message({ message }) {
   const { authUser } = useAuthContext();
   const { selectedConversation } = useConversation();
-  const fromMe = message.senderId === authUser._id;
-  const formatedTime = extractTime(message.createdAt);
-  const chatClassName = fromMe ? 'chat-end' : 'chat-start';
-  const profilePic = fromMe ? authUser.profilePic : selectedConversation?.profilePic;
-  const bubbleBgColor = fromMe ? 'bg-blue-600' : 'bg-base-300';
-  const textColor = fromMe ? 'text-white' : 'text-base-content';
-  const shakeClass = message.shouldShake ? "shake" : "";
-  const hasImage = !!message.image;
-  const hasText = !!message.message;
-
+  const { retryMessage } = useSendMessage();
+  const own = message.senderId === authUser._id;
+  const status =
+    message.status === "failed"
+      ? "Failed"
+      : message.status === "sending"
+        ? "Sending…"
+        : message.readAt
+          ? "Read"
+          : message.deliveredAt
+            ? "Delivered"
+            : "Sent";
   return (
-    <div className={`chat ${chatClassName} mb-4`}>
-        <div className="chat-image avatar">
-            <div className="w-10 rounded-full border border-base-300 shadow-sm">
-                <img src={profilePic} alt="profile" />
-            </div>
+    <article
+      className="message-line"
+      data-own={own}
+      data-message-id={message._id}
+      data-status={status}
+      aria-label={
+        own ? "Your message" : "Message from " + selectedConversation?.fullName
+      }
+    >
+      {!own && (
+        <Avatar user={selectedConversation} className="mb-5 size-7 text-xs" />
+      )}
+      <div className="min-w-0">
+        <div className="message-bubble">
+          {message.image && (
+            <a href={message.image} target="_blank" rel="noreferrer">
+              <img
+                className="mb-1 max-h-72 max-w-full rounded-xl"
+                src={message.image}
+                alt="Message attachment"
+              />
+            </a>
+          )}
+          {message.message && (
+            <p className="whitespace-pre-wrap">{message.message}</p>
+          )}
         </div>
-        
-        <div className={`chat-bubble ${textColor} ${bubbleBgColor} ${shakeClass} shadow-md flex flex-col ${hasImage && !hasText ? 'p-1.5' : 'py-2 px-3'}`}>
-            {hasImage && (
-                <img
-                    src={message.image}
-                    alt="attachment"
-                    className={`max-w-[240px] sm:max-w-[280px] rounded-lg object-cover ${hasText ? 'mb-2' : ''}`}
-                />
-            )}
-            {hasText && (
-                <p className={`text-sm md:text-base leading-relaxed ${hasImage ? 'px-1' : ''}`}>
-                    {message.message}
-                </p>
-            )}
+        <div className="message-time">
+          <time dateTime={message.createdAt}>
+            {extractTime(message.createdAt)}
+          </time>
+          {own && (
+            <span className="ml-2" aria-label={"Message status: " + status}>
+              {status}
+            </span>
+          )}
         </div>
-        
-        <div className="chat-footer opacity-60 text-xs flex gap-1 items-center mt-1">
-            {formatedTime}
-        </div>
-    </div>
-  )
+        {own && message.status === "failed" && (
+          <div className="mt-1 max-w-sm text-right">
+            <p role="alert" className="text-xs subtle">
+              {message.error}
+            </p>
+            <button
+              className="text-button"
+              aria-label="Retry message"
+              onClick={() => retryMessage(message.clientMessageId)}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+      </div>
+    </article>
+  );
 }
-
-export default Message;

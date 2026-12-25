@@ -1,146 +1,230 @@
-import { useState } from "react";
-import { useAuthContext } from "../../context/AuthContext";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { IoArrowBack, IoCameraOutline } from "react-icons/io5";
-import { BsSun, BsMoon } from "react-icons/bs";
+import {
+  IoChevronBack,
+  IoMoonOutline,
+  IoSunnyOutline,
+  IoCameraOutline,
+} from "react-icons/io5";
+import { useAuthContext } from "../../context/AuthContext";
 import useUpdateProfile from "../../hooks/useUpdateProfile";
 import useTheme from "../../hooks/useTheme";
-
-const Settings = () => {
-    const { authUser } = useAuthContext();
-    const { loading, updateProfile } = useUpdateProfile();
-    const { theme, toggleTheme } = useTheme();
-    
-    const [inputs, setInputs] = useState({
-        fullName: authUser.fullName || authUser.displayName || "",
-        username: authUser.username || (authUser.email ? authUser.email.split('@')[0] : ""),
-        bio: authUser.bio || "",
-        profilePic: authUser.profilePic || authUser.photoURL || ""
-    });
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        await updateProfile(inputs);
-    };
-
-    const handleImageChange = (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onloadend = () => setInputs({ ...inputs, profilePic: reader.result });
-            reader.readAsDataURL(file);
-        }
-    };
-
-    return (
-        <div className='w-screen h-screen flex bg-base-100 overflow-hidden'>
-
-            {/* Left Panel - Profile Picture & Info */}
-            <div className='w-80 bg-base-200 border-r border-base-300 flex flex-col items-center justify-center p-8 gap-4'>
-                <div className='relative group w-36 h-36'>
-                    <div className='w-full h-full rounded-full overflow-hidden border-4 border-base-300 hover:border-blue-500 transition-colors bg-base-300 shadow-xl'>
-                        <img 
-                            src={inputs.profilePic || "https://avatar.iran.liara.run/public"} 
-                            alt='user profile' 
-                            className="object-cover w-full h-full" 
-                        />
-                    </div>
-                    <label className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity backdrop-blur-sm">
-                        <IoCameraOutline size={36} className="text-white drop-shadow-md" />
-                        <input type="file" className="hidden" accept="image/*" onChange={handleImageChange} />
+import { isDefaultProfilePicture } from "../../utils/getProfilePicture";
+import Avatar from "../../components/Avatar";
+export default function Settings() {
+  const { authUser } = useAuthContext();
+  const { loading, updateProfile, error } = useUpdateProfile();
+  const { theme, toggleTheme } = useTheme();
+  const input = useRef(null);
+  const [fileError, setFileError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [inputs, setInputs] = useState({
+    fullName: authUser.fullName || "",
+    username: authUser.username || "",
+    bio: authUser.bio || "",
+    gender: authUser.gender || "unspecified",
+    profilePic: isDefaultProfilePicture(authUser.profilePic)
+      ? ""
+      : authUser.profilePic || "",
+  });
+  const change = (key, value) => {
+    setSaved(false);
+    setInputs((prev) => ({ ...prev, [key]: value }));
+  };
+  const chooseImage = (e) => {
+    setFileError("");
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
+      setFileError("Choose an image smaller than 5 MB.");
+      e.target.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => change("profilePic", reader.result);
+    reader.onerror = () => setFileError("This image could not be read.");
+    reader.readAsDataURL(file);
+  };
+  return (
+    <main className="settings-layout">
+      <header className="settings-header">
+        <Link to="/" className="text-button gap-1">
+          <IoChevronBack size={20} />
+          Messages
+        </Link>
+        <span className="text-sm font-semibold">NexoChat</span>
+        <button
+          className="icon-button"
+          aria-label={
+            theme === "dark"
+              ? "Switch to light appearance"
+              : "Switch to dark appearance"
+          }
+          onClick={toggleTheme}
+        >
+          {theme === "dark" ? (
+            <IoSunnyOutline size={21} />
+          ) : (
+            <IoMoonOutline size={21} />
+          )}
+        </button>
+      </header>
+      <div className="settings-content">
+        <p className="eyebrow mb-2">Your space</p>
+        <h1>Profile & appearance</h1>
+        <p className="mt-3 text-sm subtle">
+          A few details that make NexoChat feel like you.
+        </p>
+        <form
+          className="settings-grid"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setSaved(false);
+            if (await updateProfile(inputs)) setSaved(true);
+          }}
+        >
+          <div className="space-y-6">
+            <section className="settings-card flex flex-col items-center text-center">
+              <Avatar user={inputs} className="mb-4 size-28 text-3xl" />
+              <h2 className="section-title">
+                {inputs.fullName || "Your profile"}
+              </h2>
+              <p className="mt-1 max-w-full truncate text-xs subtle">
+                @{inputs.username || "username"}
+              </p>
+              <button
+                className="text-button mt-4 gap-2"
+                type="button"
+                onClick={() => input.current?.click()}
+              >
+                <IoCameraOutline size={18} />
+                Change photo
+              </button>
+              <input
+                type="file"
+                hidden
+                accept="image/*"
+                aria-label="Profile photo"
+                ref={input}
+                onChange={chooseImage}
+              />
+              <button
+                className="text-button"
+                type="button"
+                onClick={() => {
+                  change("profilePic", "");
+                  if (input.current) input.current.value = "";
+                }}
+              >
+                Use default avatar
+              </button>
+              <p className="field-help">
+                Your default avatar follows your selected gender.
+              </p>
+            </section>
+            <section className="settings-card">
+              <h2 className="section-title">Appearance</h2>
+              <p className="field-help mb-3">Choose what feels comfortable.</p>
+              <button
+                className="secondary-button w-full"
+                type="button"
+                onClick={toggleTheme}
+              >
+                {theme === "dark" ? "Light appearance" : "Dark appearance"}
+              </button>
+            </section>
+          </div>
+          <section className="settings-card md:col-span-2">
+            <h2 className="section-title mb-6">Personal details</h2>
+            <div className="form-stack">
+              <div>
+                <label htmlFor="profile-name" className="field-label">
+                  Full name
+                </label>
+                <input
+                  id="profile-name"
+                  className="text-field"
+                  value={inputs.fullName}
+                  onChange={(e) => change("fullName", e.target.value)}
+                  autoComplete="name"
+                  required
+                  maxLength={80}
+                />
+              </div>
+              <div>
+                <label htmlFor="profile-username" className="field-label">
+                  Username
+                </label>
+                <input
+                  id="profile-username"
+                  className="text-field"
+                  value={inputs.username}
+                  onChange={(e) => change("username", e.target.value)}
+                  required
+                  maxLength={160}
+                  autoComplete="username"
+                />
+              </div>
+              <fieldset>
+                <legend className="field-label">Gender</legend>
+                <div className="segment">
+                  {["male", "female"].map((gender) => (
+                    <label key={gender}>
+                      <input
+                        type="radio"
+                        name="profile-gender"
+                        value={gender}
+                        checked={inputs.gender === gender}
+                        onChange={() => change("gender", gender)}
+                      />
+                      {gender === "male" ? "Male" : "Female"}
                     </label>
+                  ))}
                 </div>
-
-                <div className='text-center'>
-                    <p className='text-lg font-bold text-base-content'>{inputs.fullName || "Your Name"}</p>
-                    <p className='text-sm text-base-content/50'>@{inputs.username || "username"}</p>
-                    {inputs.bio && (
-                        <p className='text-sm text-base-content/70 mt-2 italic'>"{inputs.bio}"</p>
-                    )}
-                </div>
-
-                <p className="text-xs text-base-content/40 mt-2">
-                    {inputs.profilePic !== (authUser.profilePic || authUser.photoURL) 
-                        ? "Preview (Save to confirm)" 
-                        : "Hover photo to change"}
+              </fieldset>
+              <div>
+                <label htmlFor="profile-bio" className="field-label">
+                  About you{" "}
+                  <span className="font-normal subtle"> · optional</span>
+                </label>
+                <textarea
+                  id="profile-bio"
+                  className="text-field min-h-28 resize-y"
+                  maxLength={300}
+                  placeholder="A little about yourself…"
+                  value={inputs.bio}
+                  onChange={(e) => change("bio", e.target.value)}
+                />
+                <p className="field-help text-right tabular-nums">
+                  {inputs.bio.length}/300
                 </p>
+              </div>
+              {(error || fileError) && (
+                <p className="form-error" role="alert">
+                  {fileError || error}
+                </p>
+              )}
+              <div
+                className="flex flex-wrap items-center gap-4 border-t pt-5"
+                style={{ borderColor: "var(--line)" }}
+              >
+                <button
+                  type="submit"
+                  className="primary-button"
+                  disabled={loading}
+                >
+                  {loading ? "Saving…" : "Save changes"}
+                </button>
+                {saved && (
+                  <p role="status" className="text-sm subtle">
+                    Your changes are saved.
+                  </p>
+                )}
+              </div>
             </div>
-
-            {/* Right Panel - Edit Form */}
-            <div className='flex-1 flex flex-col overflow-y-auto'>
-
-                {/* Top bar */}
-                <div className='flex items-center justify-between px-8 py-5 border-b border-base-300 bg-base-100'>
-                    <div className='flex items-center gap-3'>
-                        <Link to='/' className='p-2 rounded-full bg-base-200 text-base-content hover:bg-base-300 transition-all'>
-                            <IoArrowBack size={20} />
-                        </Link>
-                        <h1 className='text-2xl font-bold text-base-content'>
-                            Edit <span className='text-blue-500'>Profile</span>
-                        </h1>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={toggleTheme}
-                        className='p-2 rounded-full bg-base-200 text-base-content hover:bg-base-300 transition-all'
-                    >
-                        {theme === "dark"
-                            ? <BsSun className="w-5 h-5 text-yellow-400" />
-                            : <BsMoon className="w-5 h-5" />
-                        }
-                    </button>
-                </div>
-
-                {/* Form */}
-                <form onSubmit={handleSubmit} className='flex-1 p-8 max-w-xl space-y-6'>
-                    <div>
-                        <label className="label p-0 mb-1">
-                            <span className="text-sm font-medium text-base-content/70">Full Name</span>
-                        </label>
-                        <input 
-                            type='text'
-                            placeholder="Full Name"
-                            className='w-full input input-bordered h-11 bg-base-200 text-base-content focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all'
-                            value={inputs.fullName}
-                            onChange={(e) => setInputs({...inputs, fullName: e.target.value})} 
-                        />
-                    </div>
-
-                    <div>
-                        <label className="label p-0 mb-1">
-                            <span className="text-sm font-medium text-base-content/70">Username</span>
-                        </label>
-                        <input 
-                            type='text'
-                            placeholder="Username"
-                            className='w-full input input-bordered h-11 bg-base-200 text-base-content focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all'
-                            value={inputs.username}
-                            onChange={(e) => setInputs({...inputs, username: e.target.value})} 
-                        />
-                    </div>
-
-                    <div>
-                        <label className="label p-0 mb-1">
-                            <span className="text-sm font-medium text-base-content/70">Bio</span>
-                        </label>
-                        <textarea 
-                            className='w-full textarea textarea-bordered bg-base-200 text-base-content focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all resize-none h-28'
-                            placeholder="Tell us about yourself..." 
-                            value={inputs.bio}
-                            onChange={(e) => setInputs({...inputs, bio: e.target.value})} 
-                        />
-                    </div>
-
-                    <button 
-                        className='btn h-11 px-10 bg-blue-600 hover:bg-blue-700 border-none text-white shadow-lg shadow-blue-500/30' 
-                        disabled={loading}
-                    >
-                        {loading ? <span className="loading loading-spinner text-white"></span> : "Save Changes"}
-                    </button>
-                </form>
-            </div>
-        </div>
-    );
-};
-
-export default Settings;
+          </section>
+        </form>
+      </div>
+    </main>
+  );
+}

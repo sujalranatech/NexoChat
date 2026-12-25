@@ -1,59 +1,36 @@
-import { useState } from "react"
-import toast from "react-hot-toast";
+import { useState } from "react";
 import { useAuthContext } from "../context/AuthContext";
-
-const useSignup = () => {
-    const [loading,setLoading] = useState(false);
-    const {setAuthUser} = useAuthContext();
-
-    const signup = async({fullName , username , password , confirmPassword , gender}) => {
-        const success = handleInputErrors({fullName , username , password , confirmPassword , gender})
-        if(!success) return;
-
-        setLoading(true)
-        try {
-            const res = await fetch('/api/auth/signup' , {
-                method: 'POST',
-                headers: {'Content-Type' : 'application/json'},
-                body: JSON.stringify({fullName , username , password , confirmPassword , gender})
-            })
-
-            const data =  await res.json();
-            if(data.error){
-                throw new Error(data.error);
-            }
-            // // local storage
-            localStorage.setItem("chat-user" , JSON.stringify(data))
-            // // context
-            setAuthUser(data)
-            // console.log(data);
-
-        } catch (error) {
-            toast.error(error.message)
-        }finally{
-            setLoading(false)
-        }
-
-    };
-    return {loading , signup}
-}
-
-export default useSignup
-
-function handleInputErrors({fullName , username , password , confirmPassword , gender}){
-    if(!fullName || !username || !password || !confirmPassword || !gender){
-        toast.error('please fill in all the fields')
-        return false
+import { readResponse } from "../utils/api";
+export default function useSignup() {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const { setAuthUser } = useAuthContext();
+  const signup = async (inputs) => {
+    setLoading(true);
+    setError("");
+    try {
+      if (inputs.password !== inputs.confirmPassword)
+        throw new Error("Passwords do not match.");
+      const data = await readResponse(
+        await fetch("/api/auth/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...inputs,
+            fullName: inputs.fullName.trim(),
+            username: inputs.username.trim(),
+          }),
+        }),
+      );
+      localStorage.setItem("chat-user", JSON.stringify(data));
+      setAuthUser(data);
+      return true;
+    } catch (e) {
+      setError(e.message);
+      return false;
+    } finally {
+      setLoading(false);
     }
-
-    if(password !== confirmPassword){
-        toast.error('Passwords do not match')
-        return false
-    }
-
-    if(password.length < 6){
-        toast.error('Password must be atleast 6 characters')
-        return false
-    }
-    return true
+  };
+  return { loading, error, signup };
 }

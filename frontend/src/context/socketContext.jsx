@@ -1,45 +1,93 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { io } from "socket.io-client";
 import { useAuthContext } from "./AuthContext";
-import io from 'socket.io-client'
-
+import { auth } from "../firebase/firebase.config";
+import useConversation from "../zustand/useConversation";
 const SocketContext = createContext();
-
-export const useSocketContext = () => {
-    return useContext(SocketContext);
-}
-
-export const SocketContextProvider = ({children}) => {
-    const {authUser} = useAuthContext();
-    const [socket , setSocket] = useState(null);
-    const [onlineUsers , setOnlineUsers] = useState([]);
-
-    useEffect(() => {
-        if(authUser){
-            const newSocket = io("http://localhost:5000",{
-                query:{
-                    // FIX: Use authUser.uid for Firebase users, 
-                    // fallback to _id just in case you still have old local users
-                    userId : authUser.uid || authUser._id, 
-                }
-            });
-            setSocket(newSocket);
-            
-            newSocket.on("getOnlineUsers" , (users) => {
-                setOnlineUsers(users);
-            })
-            
-            return () => newSocket.close();
-        } else {
-            if(socket){
-                socket.close();
-                setSocket(null);
-            }
+export const useSocketContext = () => useContext(SocketContext);
+export const SocketContextProvider = ({ children }) => {
+  const { authUser } = useAuthContext();
+  const [socket, setSocket] = useState(null),
+    [onlineUsers, setOnlineUsers] = useState([]),
+    [connected, setConnected] = useState(false),
+    [typingUsers, setTypingUsers] = useState({});
+  const id = authUser?._id,
+    uid = authUser?.uid;
+  useEffect(() => {
+    if (!id) {
+      setSocket(null);
+      setConnected(false);
+      setOnlineUsers([]);
+      setTypingUsers({});
+      return;
+    }
+    const client = io({
+      auth: async (done) => {
+        try {
+          done(uid ? { token: await auth.currentUser.getIdToken() } : {});
+        } catch {
+          done({});
         }
-    }, [authUser])
-
-    return(
-        <SocketContext.Provider value={{socket , onlineUsers}}>
-            {children}
-        </SocketContext.Provider>
-    )
-}
+      },
+    });
+    setSocket(client);
+    const offline = () => client.disconnect();
+    const online = () => client.connect();
+    window.addEventListener("offline", offline);
+    window.addEventListener("online", online);
+    const typingTimers = new Map();
+    client.on("connect", () => {
+      setConnected(true);
+      useConversation.getState().requestSync();
+      client.emit("messageReceived");
+    });
+    client.on("disconnect", () => {
+      setConnected(false);
+      setTypingUsers({});
+      typingTimers.forEach(clearTimeout);
+      typingTimers.clear();
+    });
+    client.on("connect_error", () => setConnected(false));
+    client.on("getOnlineUsers", setOnlineUsers);
+    client.on("newMessage", (message) => {
+      useConversation.getState().receiveMessage(message);
+      if (message.reciverId === id) client.emit("messageReceived");
+    });
+    client.on("messageReceipt", (receipt) =>
+      useConversation.getState().applyReceipt(receipt),
+    );
+    client.on("messagesRead", (receipt) => {
+      useConversation.getState().applyReceipt(receipt);
+    });
+    client.on("inboxChanged", () => useConversation.getState().requestSync());
+    client.on("displayTyping", ({ typingId }) => {
+      clearTimeout(typingTimers.get(typingId));
+      setTypingUsers((current) => ({ ...current, [typingId]: true }));
+      typingTimers.set(
+        typingId,
+        setTimeout(
+          () =>
+            setTypingUsers((current) => ({ ...current, [typingId]: false })),
+          3500,
+        ),
+      );
+    });
+    client.on("hideTyping", ({ typingId }) => {
+      clearTimeout(typingTimers.get(typingId));
+      setTypingUsers((current) => ({ ...current, [typingId]: false }));
+    });
+    return () => {
+      window.removeEventListener("offline", offline);
+      window.removeEventListener("online", online);
+      client.disconnect();
+      typingTimers.forEach(clearTimeout);
+    };
+  }, [id, uid]);
+  return (
+    <SocketContext.Provider
+      value={{ socket, onlineUsers, connected, typingUsers }}
+    >
+      {children}
+    </SocketContext.Provider>
+  );
+};

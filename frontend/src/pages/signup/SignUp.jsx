@@ -1,82 +1,97 @@
-import { Link } from "react-router-dom";
-import GenderBox from "./GenderBox";
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { IoChatbubblesOutline } from "react-icons/io5";
 import useSignup from "../../hooks/useSignup";
-
-const SignUp = () => {
-    const [inputs, setInputs] = useState({
-        fullName: '', username: '', password: '', confirmPassword: '', gender: ''
-    });
-
-    const { loading, signup } = useSignup();
-
-    const handleCheckboxChange = (gender) => setInputs({ ...inputs, gender });
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        await signup(inputs);
-    }
-
-    return (
-        <div className="flex flex-col items-center justify-center w-full max-w-md mx-auto">
-            <div className="w-full p-8 rounded-2xl shadow-2xl bg-base-100 border border-base-300">
-                <h1 className="text-3xl font-bold text-center text-base-content mb-6">
-                    Join <span className="text-blue-500">NexoChat</span>
-                </h1>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div>
-                        <label className="label p-0 mb-1">
-                            <span className="text-sm font-medium text-base-content/70">Full Name</span>
-                        </label>
-                        <input type="text" placeholder="John Doe" 
-                            className="w-full input input-bordered h-11 bg-base-200 text-base-content focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
-                            value={inputs.fullName} onChange={(e) => setInputs({ ...inputs, fullName: e.target.value })}
-                        />
-                    </div>
-                    <div>
-                        <label className="label p-0 mb-1">
-                            <span className="text-sm font-medium text-base-content/70">Username</span>
-                        </label>
-                        <input type="text" placeholder="johndoe" 
-                            className="w-full input input-bordered h-11 bg-base-200 text-base-content focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
-                            value={inputs.username} onChange={(e) => setInputs({ ...inputs, username: e.target.value })}
-                        />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="label p-0 mb-1">
-                                <span className="text-sm font-medium text-base-content/70">Password</span>
-                            </label>
-                            <input type="password" placeholder="••••••••" 
-                                className="w-full input input-bordered h-11 bg-base-200 text-base-content focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
-                                value={inputs.password} onChange={(e) => setInputs({ ...inputs, password: e.target.value })}
-                            />
-                        </div>
-                        <div>
-                            <label className="label p-0 mb-1">
-                                <span className="text-sm font-medium text-base-content/70">Confirm</span>
-                            </label>
-                            <input type="password" placeholder="••••••••" 
-                                className="w-full input input-bordered h-11 bg-base-200 text-base-content focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
-                                value={inputs.confirmPassword} onChange={(e) => setInputs({ ...inputs, confirmPassword: e.target.value })}
-                            />
-                        </div>
-                    </div>
-                    
-                    <GenderBox onCheckboxChange={handleCheckboxChange} selectedGender={inputs.gender} />
-                    
-                    <div className="text-center mt-2">
-                        <Link to="/login" className="text-sm text-base-content/50 hover:text-blue-500 hover:underline transition-colors">
-                            Already have an account? Login
-                        </Link>
-                    </div>
-
-                    <button className="btn btn-block h-11 bg-blue-600 hover:bg-blue-700 border-none text-white mt-4" disabled={loading}>
-                        {loading ? <span className="loading loading-spinner text-white"></span> : 'Sign up'}
-                    </button>
-                </form>
+export default function SignUp() {
+  const [inputs, setInputs] = useState({
+    fullName: "",
+    username: "",
+    password: "",
+    confirmPassword: "",
+    gender: "",
+  });
+  const { loading, signup, error } = useSignup();
+  const field = (key, label, type = "text", autocomplete) => (
+    <div>
+      <label htmlFor={"signup-" + key} className="field-label">
+        {label}
+      </label>
+      <input
+        id={"signup-" + key}
+        className="text-field"
+        type={type}
+        autoComplete={autocomplete}
+        value={inputs[key]}
+        onChange={(e) => setInputs({ ...inputs, [key]: e.target.value })}
+        required
+        minLength={type === "password" ? 6 : undefined}
+        maxLength={type === "password" ? 128 : 80}
+      />
+    </div>
+  );
+  return (
+    <main className="auth-page">
+      <section className="auth-card">
+        <span className="auth-mark">
+          <IoChatbubblesOutline aria-hidden="true" />
+        </span>
+        <h1>Make yourself at home.</h1>
+        <p className="auth-description">
+          Create your NexoChat account and start a conversation.
+        </p>
+        <form
+          className="form-stack"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await signup(inputs);
+          }}
+        >
+          {field("fullName", "Full name", "text", "name")}
+          {field("username", "Username", "text", "username")}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {field("password", "Password", "password", "new-password")}
+            {field(
+              "confirmPassword",
+              "Confirm password",
+              "password",
+              "new-password",
+            )}
+          </div>
+          <fieldset>
+            <legend className="field-label">Gender</legend>
+            <div className="segment">
+              {["male", "female"].map((gender) => (
+                <label key={gender}>
+                  <input
+                    type="radio"
+                    name="gender"
+                    value={gender}
+                    checked={inputs.gender === gender}
+                    onChange={() => setInputs({ ...inputs, gender })}
+                    required
+                  />
+                  {gender === "male" ? "Male" : "Female"}
+                </label>
+              ))}
             </div>
-        </div>
-    )
+            <p className="field-help">Used to choose your default avatar.</p>
+          </fieldset>
+          {error && (
+            <p role="alert" className="form-error">
+              {error}
+            </p>
+          )}
+          <button className="primary-button" disabled={loading}>
+            {loading ? "Creating account…" : "Create account"}
+          </button>
+        </form>
+        <p className="mt-6 text-center text-sm subtle">
+          Already a member?{" "}
+          <Link className="text-button" to="/login">
+            Sign in
+          </Link>
+        </p>
+      </section>
+    </main>
+  );
 }
-
-export default SignUp;

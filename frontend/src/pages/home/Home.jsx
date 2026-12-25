@@ -1,13 +1,12 @@
-import MessageContainer from "../../components/messages/MessageContainer"
-import Sidebar from "../../components/sidebar/Sidebar"
-
-const Home = () => {
+import MessageContainer from "../../components/messages/MessageContainer";
+import Sidebar from "../../components/sidebar/Sidebar";
+import useConversation from "../../zustand/useConversation";
+export default function Home() {
+  const { selectedConversation } = useConversation();
   return (
-    <div className="flex w-screen h-screen overflow-hidden bg-base-100">
+    <main className="app-layout" data-chat-open={Boolean(selectedConversation)}>
       <Sidebar />
       <MessageContainer />
-    </div>
-  )
+    </main>
+  );
 }
-
-export default Home

@@ -1,24 +1,13 @@
-// import express from "express";
-// import protectRoute from "../middleware/protectRoute.js";
-// import { getUsersForSidebar, updateUserProfile } from "../controllers/user.controller.js";
-
-// const router = express.Router();
-
-// router.get("/" , protectRoute , getUsersForSidebar);
-// router.put("/update" , protectRoute , updateUserProfile);
-
-// export default router;
-
 import express from "express";
-// 1. MAKE SURE THIS SAYS protectRoute.js
-// import protectRoute from "../middleware/protectRoute.js"; 
-import { getUsersForSidebar , updateUserProfile } from "../controllers/user.controller.js";
+import {
+  getUsersForSidebar,
+  updateUserProfile,
+} from "../controllers/user.controller.js";
 import protectRoute from "../middleware/protectRoute.js";
-
+import { uploadLimiter } from "../config/security.js";
 const router = express.Router();
-
-// 2. MAKE SURE protectRoute is used here in the middle
-router.get("/", protectRoute, getUsersForSidebar);
-router.put("/update", protectRoute, updateUserProfile);
-
+router.use(protectRoute);
+router.get("/", getUsersForSidebar);
+router.get("/me", (req, res) => res.json(req.user));
+router.put("/update", uploadLimiter, updateUserProfile);
 export default router;

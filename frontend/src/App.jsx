@@ -1,40 +1,54 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
-import './App.css'
-import Login from './pages/login/Login';
-import Home from './pages/home/Home'
-import SignUp from './pages/signup/SignUp'
-import { Toaster } from 'react-hot-toast';
-import { useAuthContext } from './context/AuthContext';
-import Settings from './pages/settings/settings';
-
-function App() {
+import { Navigate, Route, Routes } from "react-router-dom";
+import { lazy, Suspense } from "react";
+import "./App.css";
+const Login = lazy(() => import("./pages/login/Login"));
+const Home = lazy(() => import("./pages/home/Home"));
+const SignUp = lazy(() => import("./pages/signup/SignUp"));
+const Settings = lazy(() => import("./pages/settings/settings"));
+import { Toaster } from "react-hot-toast";
+import { useAuthContext } from "./context/AuthContext";
+export default function App() {
   const { authUser } = useAuthContext();
   return (
-    <div className='h-screen w-screen flex items-center justify-center'>
-      <Routes>
-        {/* Home takes full screen */}
-        <Route path='/' element={authUser ? <Home /> : <Navigate to='/login' />} />
-        
-        {/* Auth pages stay centered with padding */}
-        <Route path='/login' element={authUser ? <Navigate to='/' /> : (
-          <div className='p-4 w-full flex items-center justify-center'>
-            <Login />
+    <>
+      <Suspense
+        fallback={
+          <div className="auth-page" role="status">
+            Opening NexoChat…
           </div>
-        )} />
-        <Route path='/signup' element={authUser ? <Navigate to='/' /> : (
-          <div className='p-4 w-full flex items-center justify-center'>
-            <SignUp />
-          </div>
-        )} />
-        <Route path='/settings' element={authUser ? (
-          <div className='p-4 w-full flex items-center justify-center'>
-            <Settings />
-          </div>
-        ) : <Navigate to='/login' />} />
-      </Routes>
-      <Toaster />
-    </div>
+        }
+      >
+        <Routes>
+          <Route
+            path="/"
+            element={authUser ? <Home /> : <Navigate to="/login" replace />}
+          />
+          <Route
+            path="/login"
+            element={authUser ? <Navigate to="/" replace /> : <Login />}
+          />
+          <Route
+            path="/signup"
+            element={authUser ? <Navigate to="/" replace /> : <SignUp />}
+          />
+          <Route
+            path="/settings"
+            element={authUser ? <Settings /> : <Navigate to="/login" replace />}
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+      <Toaster
+        position="top-center"
+        toastOptions={{
+          style: {
+            background: "var(--surface)",
+            color: "var(--ink)",
+            border: "1px solid var(--line)",
+            borderRadius: "14px",
+          },
+        }}
+      />
+    </>
   );
 }
-
-export default App;
