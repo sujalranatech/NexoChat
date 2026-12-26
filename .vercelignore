@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/.env*
+**/config/*.json
+**/atlas-credentials*
+**/test-results
+**/playwright-report
+**/.local-test.env
+frontend/dist

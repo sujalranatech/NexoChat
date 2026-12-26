@@ -145,6 +145,11 @@ try {
     env,
   );
   await run("frontend", ["run", "test:browser"], env);
+  await new Promise((resolve, reject) => {
+    const child = serve("backend", ["tests/multi-instance.mjs"], env);
+    child.once("exit", (code) => code === 0 ? resolve() : reject(new Error("Multi-instance verification failed")));
+    child.once("error", reject);
+  });
   console.log("All verification stages passed.");
 } catch (error) {
   console.error(error.message);

@@ -8,6 +8,7 @@ import {
   createLimiter,
   originGuard,
   allowedOrigins,
+  validateProductionConfig,
 } from "../config/security.js";
 import {
   encodeCursor,
@@ -16,6 +17,29 @@ import {
 } from "../utils/messageCursor.js";
 import { validateImage } from "../utils/uploadImage.js";
 import { SESSION_SECONDS } from "../utils/generateTokens.js";
+test("Vercel allows its exact deployment hosts, without trusting arbitrary preview domains", () => {
+  const keys = ["VERCEL", "VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL", "NODE_ENV", "APP_ORIGIN", "JWT_SECRET"];
+  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  try {
+    Object.assign(process.env, {
+      VERCEL: "1", NODE_ENV: "production", APP_ORIGIN: "",
+      VERCEL_URL: "nexochat-deployment.example.vercel.app",
+      VERCEL_PROJECT_PRODUCTION_URL: "nexochat-production.example.vercel.app",
+      JWT_SECRET: "temporary-validation-secret-of-at-least-32-characters",
+    });
+    assert.deepEqual(allowedOrigins(), [
+      "https://nexochat-deployment.example.vercel.app",
+      "https://nexochat-production.example.vercel.app",
+    ]);
+    validateProductionConfig();
+    assert.ok(!allowedOrigins().includes("https://unrelated.vercel.app"));
+  } finally {
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
+});
 test("cursor preserves stable ordering when timestamps match", () => {
   const message = { _id: new mongoose.Types.ObjectId(), createdAt: new Date() },
     decoded = decodeCursor(encodeCursor(message));

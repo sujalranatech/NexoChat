@@ -6,6 +6,8 @@ import mongoose from "mongoose";
 import protectRoute from "../middleware/protectRoute.js";
 import { allowedOrigins } from "../config/security.js";
 import { markDelivered } from "../utils/messageReceipts.js";
+import { createAdapter } from "@socket.io/mongo-adapter";
+import { waitUntil } from "@vercel/functions";
 const app = express(),
   server = http.createServer(app);
 const io = new Server(server, {
@@ -20,9 +22,36 @@ const io = new Server(server, {
       !req.headers.origin || allowedOrigins().includes(req.headers.origin),
     ),
 });
-const userSockets = new Map();
-export const getReceiverSocketId = (receiverId) =>
-  userSockets.get(String(receiverId));
+export async function initializeRealtime() {
+  if (process.env.VERCEL || process.env.SHARED_STATE === "mongo") {
+    const collection = mongoose.connection.db.collection("socket_io_events");
+    await collection.createIndex({ createdAt: 1 }, { expireAfterSeconds: 3600 });
+    const events = {
+      watch: (...args) => collection.watch(...args),
+      find: (...args) => collection.find(...args),
+      findOne: (...args) => collection.findOne(...args),
+      insertOne: (...args) => {
+        const pending = collection.insertOne(...args);
+        // Finish publishing even when the HTTP response has already been sent.
+        if (process.env.VERCEL) waitUntil(pending);
+        return pending;
+      },
+    };
+    io.adapter(createAdapter(events, { addCreatedAtField: true }));
+    // Also remove stale presence after an instance ends without disconnect events.
+    const timer = setInterval(() => { void publishPresence(); }, 15000);
+    timer.unref();
+    server.on("close", () => clearInterval(timer));
+  }
+}
+async function publishPresence() {
+  try {
+    const sockets = await io.fetchSockets();
+    io.emit("getOnlineUsers", [...new Set(sockets.map((socket) => socket.data.userId))]);
+  } catch (error) {
+    console.error("Presence update failed:", error.message);
+  }
+}
 io.use((socket, next) => {
   const req = socket.request;
   if (socket.handshake.auth.token)
@@ -48,10 +77,8 @@ io.use((socket, next) => {
 });
 io.on("connection", (socket) => {
   const userId = socket.data.userId;
-  if (!userSockets.has(userId)) userSockets.set(userId, new Set());
-  userSockets.get(userId).add(socket.id);
   socket.join(userId);
-  io.emit("getOnlineUsers", Array.from(userSockets.keys()));
+  void publishPresence();
   void markDelivered(userId, io).catch((error) =>
     console.error("Delivery update failed:", error.message),
   );
@@ -80,10 +107,7 @@ io.on("connection", (socket) => {
     typingTargets.forEach((receiverId) =>
       io.to(receiverId).emit("hideTyping", { typingId: userId }),
     );
-    const sockets = userSockets.get(userId);
-    sockets?.delete(socket.id);
-    if (!sockets?.size) userSockets.delete(userId);
-    io.emit("getOnlineUsers", Array.from(userSockets.keys()));
+    void publishPresence();
   });
 });
 export { app, io, server };

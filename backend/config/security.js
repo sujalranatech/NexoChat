@@ -1,17 +1,26 @@
 import "dotenv/config";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
-export const allowedOrigins = () =>
-  process.env.APP_ORIGIN
-    ? process.env.APP_ORIGIN.split(",").map((value) => value.trim())
-    : process.env.NODE_ENV === "production"
-      ? []
-      : [
-          "http://localhost:3000",
-          "http://127.0.0.1:3000",
-          "http://localhost:3002",
-          "http://127.0.0.1:3002",
-        ];
+import { MongoRateLimitStore } from "./mongoRateLimitStore.js";
+export const allowedOrigins = () => [
+  ...new Set([
+    ...(process.env.APP_ORIGIN
+      ? process.env.APP_ORIGIN.split(",").map((value) => value.trim())
+      : process.env.NODE_ENV === "production"
+        ? []
+        : [
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+            "http://localhost:3002",
+            "http://127.0.0.1:3002",
+          ]),
+    ...(process.env.VERCEL
+      ? [process.env.VERCEL_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]
+          .filter(Boolean)
+          .map((host) => "https://" + host)
+      : []),
+  ]),
+];
 export const securityHeaders = () =>
   helmet({
     crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
@@ -54,19 +63,22 @@ export const securityHeaders = () =>
           }
         : false,
   });
-export const createLimiter = (limit, windowMs = 60000, extra = {}) =>
+export const createLimiter = (limit, windowMs = 60000, extra = {}, name = "api") =>
   rateLimit({
     windowMs,
     limit,
     standardHeaders: "draft-8",
     legacyHeaders: false,
     message: { error: "Too many requests. Please try again shortly." },
+    ...(process.env.VERCEL || process.env.SHARED_STATE === "mongo"
+      ? { store: new MongoRateLimitStore(name) } : {}),
     ...extra,
   });
 export const authLimiter = createLimiter(
   Number(process.env.AUTH_RATE_LIMIT || 20),
   15 * 60000,
   { skipSuccessfulRequests: true },
+  "auth",
 );
 export const signupLimiter = createLimiter(
   Number(
@@ -74,6 +86,8 @@ export const signupLimiter = createLimiter(
       (process.env.NODE_ENV === "production" ? 20 : 200),
   ),
   60 * 60000,
+  {},
+  "signup",
 );
 export const uploadLimiter = createLimiter(
   Number(process.env.UPLOAD_RATE_LIMIT || 30),
@@ -83,11 +97,13 @@ export const uploadLimiter = createLimiter(
       !(req.body?.image || req.body?.profilePic?.startsWith?.("data:")),
     keyGenerator: (req) => String(req.user._id),
   },
+  "upload",
 );
 export const sendLimiter = createLimiter(
   Number(process.env.SEND_RATE_LIMIT || 120),
   60000,
   { keyGenerator: (req) => String(req.user._id) },
+  "send",
 );
 export function originGuard(req, res, next) {
   if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();

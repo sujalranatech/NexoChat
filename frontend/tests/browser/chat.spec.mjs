@@ -63,7 +63,7 @@ test("failed sends can be retried without duplicates", async ({ qa }) => {
 test("history loads in pages and older-message scrolling preserves the viewport", async ({
   qa,
 }) => {
-  const { a, userB } = qa;
+  const { a, b, userA, userB } = qa;
   for (let i = 0; i < 35; i++) {
     const response = await a.request.post("/api/messages/send/" + userB._id, {
       data: {
@@ -78,9 +78,31 @@ test("history loads in pages and older-message scrolling preserves the viewport"
   await expect(
     a.getByRole("button", { name: "Load older messages", exact: true }),
   ).toBeVisible();
+  const latest = await (await a.request.get("/api/messages/" + userB._id)).json();
+  let releaseOlder, requestedOlder;
+  const olderRequested = new Promise((resolve) => { requestedOlder = resolve; });
+  const olderRelease = new Promise((resolve) => { releaseOlder = resolve; });
+  await a.route(/\/api\/messages\/[^/?]+\?before=/, async (route) => {
+    requestedOlder();
+    await olderRelease;
+    await route.continue();
+  });
   await a.getByRole("log").evaluate((element) => {
     element.scrollTop = 0;
   });
+  await olderRequested;
+  const firstRow = a.getByRole("log").locator("article").first();
+  const anchorId = await firstRow.getAttribute("data-message-id");
+  const anchorTop = await firstRow.evaluate((row) => row.getBoundingClientRect().top);
+  try {
+    const receipt = await b.request.put("/api/messages/" + userA._id + "/read", {
+      data: { through: latest.messages.at(-1)._id },
+    });
+    expect(receipt.status()).toBe(200);
+    await expect(a.getByLabel("Message status: Read", { exact: true })).toHaveCount(30);
+  } finally {
+    releaseOlder();
+  }
   await expect(a.getByRole("log").locator("article")).toHaveCount(35);
   await expect(
     a.getByRole("button", { name: "Load older messages", exact: true }),
@@ -88,6 +110,9 @@ test("history loads in pages and older-message scrolling preserves the viewport"
   expect(
     await a.getByRole("log").evaluate((element) => element.scrollTop),
   ).toBeGreaterThan(0);
+  const restoredTop = await a.locator('[data-message-id="' + anchorId + '"]')
+    .evaluate((row) => row.getBoundingClientRect().top);
+  expect(Math.abs(restoredTop - anchorTop)).toBeLessThan(2);
 });
 test("reconnect retrieves messages sent during an offline period", async ({
   qa,

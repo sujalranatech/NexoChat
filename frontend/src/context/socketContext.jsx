@@ -22,6 +22,7 @@ export const SocketContextProvider = ({ children }) => {
       return;
     }
     const client = io({
+      transports: ["websocket"],
       auth: async (done) => {
         try {
           done(uid ? { token: await auth.currentUser.getIdToken() } : {});

@@ -9,7 +9,7 @@ export const validateImage = (value) => {
   if (typeof value !== "string" || value.length > 7 * 1024 * 1024)
     throw new RequestError(
       400,
-      "Choose a PNG, JPEG, GIF, or WebP image smaller than 5 MB.",
+      "Choose a PNG, JPEG, GIF, or WebP image smaller than 3 MB.",
     );
   const match = value.match(
     /^data:image\/(png|jpeg|jpg|gif|webp);base64,([A-Za-z0-9+/=]+)$/,
@@ -17,8 +17,8 @@ export const validateImage = (value) => {
   if (!match)
     throw new RequestError(400, "Choose a PNG, JPEG, GIF, or WebP image.");
   const bytes = Buffer.from(match[2], "base64");
-  if (bytes.length > 5 * 1024 * 1024)
-    throw new RequestError(400, "Choose an image smaller than 5 MB.");
+  if (bytes.length > 3 * 1024 * 1024)
+    throw new RequestError(400, "Choose an image smaller than 3 MB.");
   const png = bytes
     .subarray(0, 8)
     .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));

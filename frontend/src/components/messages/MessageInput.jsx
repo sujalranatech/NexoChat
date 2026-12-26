@@ -38,8 +38,8 @@ export default function MessageInput() {
       e.target.value = "";
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setFileError("Choose an image smaller than 5 MB.");
+    if (file.size > 3 * 1024 * 1024) {
+      setFileError("Choose an image smaller than 3 MB.");
       e.target.value = "";
       return;
     }

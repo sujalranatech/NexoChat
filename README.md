@@ -22,7 +22,7 @@ npm ci --prefix backend
 npm ci --prefix frontend
 ```
 
-Configure `backend/.env` using `backend/.env.example`. MongoDB must support transactions: Atlas or a local replica set. Keep the Firebase service-account JSON at `backend/config/serviceAccountKey.json`, or set `FIREBASE_SERVICE_ACCOUNT_PATH`. Google Application Default Credentials are also supported.
+Configure `backend/.env` using `backend/.env.example`. MongoDB must support transactions: Atlas or a local replica set. Keep the Firebase service-account JSON at `backend/config/serviceAccountKey.json`, set `FIREBASE_SERVICE_ACCOUNT_PATH`, or supply the complete JSON in the server-only `FIREBASE_SERVICE_ACCOUNT_JSON` environment variable. Google Application Default Credentials are also supported.
 
 Cloudinary requires `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`. Keep these on the backend.
 

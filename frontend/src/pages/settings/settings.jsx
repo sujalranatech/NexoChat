@@ -35,8 +35,8 @@ export default function Settings() {
     setFileError("");
     const file = e.target.files[0];
     if (!file) return;
-    if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
-      setFileError("Choose an image smaller than 5 MB.");
+    if (!file.type.startsWith("image/") || file.size > 3 * 1024 * 1024) {
+      setFileError("Choose an image smaller than 3 MB.");
       e.target.value = "";
       return;
     }

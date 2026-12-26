@@ -7,7 +7,9 @@ const defaultPath = fileURLToPath(
 );
 if (!admin.apps.length) {
   const path = process.env.FIREBASE_SERVICE_ACCOUNT_PATH || defaultPath;
-  const credential = fs.existsSync(path)
+  const credential = process.env.FIREBASE_SERVICE_ACCOUNT_JSON
+    ? admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON))
+    : fs.existsSync(path)
     ? admin.credential.cert(JSON.parse(fs.readFileSync(path, "utf8")))
     : admin.credential.applicationDefault();
   admin.initializeApp({

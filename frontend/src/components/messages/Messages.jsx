@@ -14,18 +14,27 @@ export default function Messages() {
     const element = list.current;
     if (!element) return;
     if (anchor.current) {
-      element.scrollTop =
-        element.scrollHeight - anchor.current.height + anchor.current.top;
-      anchor.current = null;
+      // Receipts and reconnect syncs can render while the older page is loading.
+      // Keep the anchor until that page arrives, then preserve the old first row.
+      if (!loadingOlder && messages[0]?._id !== anchor.current.id) {
+        const row = element.querySelector(
+          '[data-message-id="' + anchor.current.id + '"]',
+        );
+        if (row)
+          element.scrollTop += row.getBoundingClientRect().top - anchor.current.top;
+        anchor.current = null;
+      }
     } else if (messages.length && (first.current || nearBottom.current)) {
       element.scrollTop = element.scrollHeight;
       first.current = false;
     }
-  }, [messages]);
+  }, [messages, loadingOlder, hasMore]);
   const older = async () => {
     const element = list.current;
     if (!element || loadingOlder) return;
-    anchor.current = { height: element.scrollHeight, top: element.scrollTop };
+    const row = element.querySelector("[data-message-id]");
+    if (!row) return;
+    anchor.current = { id: row.dataset.messageId, top: row.getBoundingClientRect().top };
     if (!(await loadOlder())) anchor.current = null;
   };
   return (

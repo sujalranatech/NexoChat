@@ -8,7 +8,7 @@
 - Cross-site writes are rejected by an exact origin allowlist and Fetch Metadata checks.
 - HTTP-only, SameSite=Strict JWT cookies use Secure in production. Cookie and token expiry are both 15 days.
 - Login failures, registration, uploads, sends, and general API traffic have rate limits.
-- Uploaded image content is checked against PNG/JPEG/GIF/WebP signatures; images are limited to 5 MB.
+- Uploaded image content is checked against PNG/JPEG/GIF/WebP signatures; images are limited to 3 MB.
 - Client message IDs have a unique per-sender database index. Retrying the same payload returns the same message; reusing its ID for different content returns 409.
 - A MongoDB transaction commits the message and conversation summary together.
 - Secrets and service-account files are excluded from git; none are exposed as VITE variables.

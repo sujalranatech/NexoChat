@@ -9,7 +9,7 @@ module.exports = {
   plugins: ["react", "react-hooks"],
   extends: ["eslint:recommended", "plugin:react-hooks/recommended"],
   settings: { react: { version: "18.2" } },
-  ignorePatterns: ["dist", "node_modules"],
+  ignorePatterns: ["dist", "node_modules", "playwright-report", "test-results"],
   rules: {
     "react/jsx-uses-react": "error",
     "react/jsx-uses-vars": "error",
