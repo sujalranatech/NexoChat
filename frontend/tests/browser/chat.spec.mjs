@@ -188,6 +188,52 @@ test("profile gender, avatar reset, theme, and session survive refresh", async (
     await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   ).toBe(true);
 });
+test("switching between two chats never mixes messages or avatars", async ({
+  qa,
+  playwright,
+}) => {
+  const { a, b, userA, userB } = qa;
+  const anon = await playwright.request.newContext({
+    baseURL: process.env.E2E_ORIGIN,
+  });
+  let userC;
+  try {
+    const password = "Qa-" + randomUUID();
+    const usernameC = "_qa_browser_c_" + randomUUID().replaceAll("-", "");
+    const res = await anon.post("/api/auth/signup", {
+      data: {
+        fullName: "QA Charlie",
+        username: usernameC,
+        password,
+        confirmPassword: password,
+        gender: "male",
+      },
+    });
+    expect(res.status()).toBe(201);
+    userC = await res.json();
+  } finally {
+    await anon.dispose();
+  }
+  await b.request.post("/api/messages/send/" + userA._id, {
+    data: { text: "Only from Morgan", clientMessageId: randomUUID() },
+  });
+  await a.reload();
+  await open(a, userC._id);
+  await send(a, "Only for Charlie 1");
+  await send(a, "Only for Charlie 2");
+  await expect(a.getByRole("log").locator("article")).toHaveCount(2);
+  const back = a.getByRole("button", { name: "Back to conversations" });
+  if (await back.isVisible()) await back.click();
+  await open(a, userB._id);
+  await expect(a.getByRole("log").locator("article")).toHaveCount(1);
+  await expect(a.getByRole("log")).toContainText("Only from Morgan");
+  await expect(a.getByRole("log")).not.toContainText("Only for Charlie");
+  if (await back.isVisible()) await back.click();
+  await open(a, userC._id);
+  await expect(a.getByRole("log").locator("article")).toHaveCount(2);
+  await expect(a.getByRole("log")).toContainText("Only for Charlie 1");
+  await expect(a.getByRole("log")).not.toContainText("Only from Morgan");
+});
 test("logout and validation errors work without leaking the previous chat", async ({
   qa,
 }) => {

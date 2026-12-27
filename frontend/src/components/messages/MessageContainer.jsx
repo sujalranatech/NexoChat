@@ -38,8 +38,8 @@ export default function MessageContainer() {
               </span>
             )}
           </header>
-          <Messages key={selectedConversation._id} />
-          <MessageInput key={selectedConversation._id} />
+          <Messages key={"messages:" + selectedConversation._id} />
+          <MessageInput key={"input:" + selectedConversation._id} />
         </>
       ) : (
         <div className="empty-state">
