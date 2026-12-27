@@ -169,6 +169,7 @@ export const getMessages = async (req, res) => {
       ? encodeCursor(messages[messages.length - 1])
       : null;
     if (direction !== "after") messages.reverse();
+    res.set("Cache-Control", "no-store");
     res.json({ messages: messages.map(publicMessage), hasMore, nextCursor });
   } catch (error) {
     res
