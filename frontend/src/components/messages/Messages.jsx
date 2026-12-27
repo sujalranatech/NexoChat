@@ -81,32 +81,38 @@ export default function Messages() {
           </button>
         </div>
       )}
-      {messages.map((message, index) => {
-        const dateLabel = formatMessageDate(message.createdAt);
-        const prevDateLabel =
-          index > 0 ? formatMessageDate(messages[index - 1].createdAt) : "";
-        const showDate = Boolean(dateLabel && dateLabel !== prevDateLabel);
-        return (
-          <Fragment
-            key={
-              message.clientMessageId
-                ? message.senderId + ":" + message.clientMessageId
-                : message._id
-            }
-          >
-            {showDate && (
-              <div
-                className="date-divider"
-                role="separator"
-                aria-label={dateLabel}
+      {messages.length > 0 && (
+        <div className="flex min-h-full flex-col justify-end">
+          {messages.map((message, index) => {
+            const dateLabel = formatMessageDate(message.createdAt);
+            const prevDateLabel =
+              index > 0
+                ? formatMessageDate(messages[index - 1].createdAt)
+                : "";
+            const showDate = Boolean(dateLabel && dateLabel !== prevDateLabel);
+            return (
+              <Fragment
+                key={
+                  message.clientMessageId
+                    ? message.senderId + ":" + message.clientMessageId
+                    : message._id
+                }
               >
-                <span>{dateLabel}</span>
-              </div>
-            )}
-            <Message message={message} />
-          </Fragment>
-        );
-      })}
+                {showDate && (
+                  <div
+                    className="date-divider"
+                    role="separator"
+                    aria-label={dateLabel}
+                  >
+                    <span>{dateLabel}</span>
+                  </div>
+                )}
+                <Message message={message} />
+              </Fragment>
+            );
+          })}
+        </div>
+      )}
       {!loading && !error && !messages.length && (
         <div className="flex h-full items-center justify-center">
           <p className="text-center text-sm subtle">
