@@ -66,7 +66,7 @@ export const getUsersForSidebar = async (req, res) => {
 };
 export const updateUserProfile = async (req, res) => {
   try {
-    const { fullName, username, bio, profilePic, gender } = req.body;
+    const { fullName, username, bio, profilePic, gender } = req.body || {};
     if (
       gender !== undefined &&
       !["male", "female", "unspecified"].includes(gender)

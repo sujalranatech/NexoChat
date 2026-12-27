@@ -11,7 +11,8 @@ const profile = (user) => ({
 });
 export const signup = async (req, res) => {
   try {
-    const { fullName, username, password, confirmPassword, gender } = req.body;
+    const { fullName, username, password, confirmPassword, gender } =
+      req.body || {};
     if (
       typeof fullName !== "string" ||
       !fullName.trim() ||
@@ -55,7 +56,7 @@ export const signup = async (req, res) => {
 };
 export const login = async (req, res) => {
   try {
-    const { username, password } = req.body;
+    const { username, password } = req.body || {};
     if (typeof username !== "string" || typeof password !== "string")
       return res
         .status(400)

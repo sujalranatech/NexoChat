@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef } from "react";
+import { Fragment, useLayoutEffect, useRef } from "react";
 import useGetMessages from "../../hooks/useGetMessages";
 import useReadMessages from "../../hooks/useReadMessages";
+import { formatMessageDate } from "../../utils/extractTime";
 import Message from "./Message";
 export default function Messages() {
   const { messages, loading, error, reload, hasMore, loadOlder, loadingOlder } =
@@ -80,16 +81,32 @@ export default function Messages() {
           </button>
         </div>
       )}
-      {messages.map((message) => (
-        <Message
-          key={
-            message.clientMessageId
-              ? message.senderId + ":" + message.clientMessageId
-              : message._id
-          }
-          message={message}
-        />
-      ))}
+      {messages.map((message, index) => {
+        const dateLabel = formatMessageDate(message.createdAt);
+        const prevDateLabel =
+          index > 0 ? formatMessageDate(messages[index - 1].createdAt) : "";
+        const showDate = Boolean(dateLabel && dateLabel !== prevDateLabel);
+        return (
+          <Fragment
+            key={
+              message.clientMessageId
+                ? message.senderId + ":" + message.clientMessageId
+                : message._id
+            }
+          >
+            {showDate && (
+              <div
+                className="date-divider"
+                role="separator"
+                aria-label={dateLabel}
+              >
+                <span>{dateLabel}</span>
+              </div>
+            )}
+            <Message message={message} />
+          </Fragment>
+        );
+      })}
       {!loading && !error && !messages.length && (
         <div className="flex h-full items-center justify-center">
           <p className="text-center text-sm subtle">

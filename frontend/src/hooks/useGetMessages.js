@@ -50,12 +50,14 @@ export default function useGetMessages() {
             cursor = data.nextCursor;
           }
         }
-        const data = await fetchPage("");
-        if (!controller.signal.aborted) {
-          useConversation.getState().mergeMessages(data.messages);
-          if (!initialized.current)
-            setPage({ hasMore: data.hasMore, nextCursor: data.nextCursor });
-          initialized.current = true;
+        if (!newest || !initialized.current) {
+          const data = await fetchPage("");
+          if (!controller.signal.aborted) {
+            useConversation.getState().mergeMessages(data.messages);
+            if (!initialized.current)
+              setPage({ hasMore: data.hasMore, nextCursor: data.nextCursor });
+            initialized.current = true;
+          }
         }
       } catch (e) {
         if (!controller.signal.aborted) setError(e.message);

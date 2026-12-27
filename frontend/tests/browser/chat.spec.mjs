@@ -26,6 +26,9 @@ test("inbox previews, typing, unread counts, and read receipts update live", asy
   await expect(row.getByLabel("1 unread messages")).toBeVisible();
   await open(b, userA._id);
   await expect(
+    b.getByRole("log").getByRole("separator", { name: "Today" }),
+  ).toHaveCount(1);
+  await expect(
     b.getByRole("log").getByText("Hello from Avery", { exact: true }),
   ).toBeVisible();
   await expect(a.locator('article[data-status="Read"]')).toHaveCount(1);

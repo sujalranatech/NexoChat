@@ -35,7 +35,12 @@ export default function Settings() {
     setFileError("");
     const file = e.target.files[0];
     if (!file) return;
-    if (!file.type.startsWith("image/") || file.size > 3 * 1024 * 1024) {
+    if (!["image/png", "image/jpeg", "image/gif", "image/webp"].includes(file.type)) {
+      setFileError("Choose a PNG, JPEG, GIF, or WebP image.");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
       setFileError("Choose an image smaller than 3 MB.");
       e.target.value = "";
       return;
@@ -103,7 +108,7 @@ export default function Settings() {
               <input
                 type="file"
                 hidden
-                accept="image/*"
+                accept="image/png,image/jpeg,image/gif,image/webp"
                 aria-label="Profile photo"
                 ref={input}
                 onChange={chooseImage}

@@ -47,7 +47,14 @@ export default function Message({ message }) {
           )}
         </div>
         <div className="message-time">
-          <time dateTime={message.createdAt}>
+          <time
+            dateTime={message.createdAt}
+            title={
+              message.createdAt
+                ? new Date(message.createdAt).toLocaleString()
+                : undefined
+            }
+          >
             {extractTime(message.createdAt)}
           </time>
           {own && (

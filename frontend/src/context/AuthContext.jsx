@@ -44,7 +44,7 @@ export const AuthContextProvider = ({ children }) => {
             if (response.ok) {
               user = await response.json();
               localStorage.setItem("chat-user", JSON.stringify(user));
-            } else {
+            } else if (response.status === 401 || response.status === 404) {
               localStorage.removeItem("chat-user");
             }
           }

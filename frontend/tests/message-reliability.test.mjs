@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createConversationStore } from "../src/zustand/useConversation.js";
 import { mergeMessages } from "../src/utils/messageState.js";
+import { extractTime, formatMessageDate } from "../src/utils/extractTime.js";
 const now = new Date().toISOString(),
   message = {
     _id: "server-1",
@@ -66,4 +67,45 @@ test("failed optimistic messages survive switching away and back for retry", () 
   store.getState().setSelectedConversation({ _id: "b" });
   assert.equal(store.getState().messages[0].status, "failed");
   assert.equal(store.getState().messages[0].clientMessageId, "client-123");
+});
+test("mergeMessages prunes resolved pendingMessages so switching chats does not resurrect failed drafts", () => {
+  const store = createConversationStore();
+  store.getState().setOwner("a");
+  store.getState().setSelectedConversation({ _id: "b" });
+  store.getState().queueMessage({
+    ...message,
+    _id: "pending:client-123",
+    status: "sending",
+    payload: { text: "Hello" },
+  });
+  store.getState().failMessage("client-123", "Offline");
+  store.getState().mergeMessages([message]);
+  assert.equal(store.getState().pendingMessages.length, 0);
+  store.getState().setSelectedConversation({ _id: "c" });
+  store.getState().setSelectedConversation({ _id: "b" });
+  assert.equal(store.getState().messages.length, 0);
+});
+test("extractTime returns empty string for invalid or missing dates", () => {
+  assert.equal(extractTime(""), "");
+  assert.equal(extractTime(null), "");
+  assert.equal(extractTime("not-a-date"), "");
+  assert.match(extractTime(now), /^\d{2}:\d{2}$/);
+});
+test("formatMessageDate returns Today, Yesterday, and formatted dates", () => {
+  const ref = new Date(2026, 11, 27, 18, 0, 0);
+  const todayMsg = new Date(2026, 11, 27, 9, 15, 0).toISOString();
+  const yesterdayMsg = new Date(2026, 11, 26, 23, 30, 0).toISOString();
+  const olderMsg = new Date(2026, 11, 20, 14, 0, 0).toISOString();
+  assert.equal(formatMessageDate(todayMsg, ref), "Today");
+  assert.equal(formatMessageDate(yesterdayMsg, ref), "Yesterday");
+  assert.equal(
+    formatMessageDate(olderMsg, ref),
+    new Intl.DateTimeFormat(undefined, {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }).format(new Date(olderMsg)),
+  );
+  assert.equal(formatMessageDate("", ref), "");
+  assert.equal(formatMessageDate("invalid", ref), "");
 });

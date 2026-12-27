@@ -33,8 +33,8 @@ export default function MessageInput() {
     const file = e.target.files[0];
     setFileError("");
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setFileError("Choose an image file.");
+    if (!["image/png", "image/jpeg", "image/gif", "image/webp"].includes(file.type)) {
+      setFileError("Choose a PNG, JPEG, GIF, or WebP image.");
       e.target.value = "";
       return;
     }
@@ -73,7 +73,9 @@ export default function MessageInput() {
             className="size-24 rounded-xl object-cover"
           />
           <button
-            className="icon-button absolute -right-3 -top-3 bg-white shadow-sm"
+            type="button"
+            className="icon-button absolute -right-3 -top-3 shadow-sm"
+            style={{ background: "var(--surface)" }}
             aria-label="Remove attachment"
             onClick={clearImage}
           >
@@ -95,7 +97,7 @@ export default function MessageInput() {
           aria-label="Choose image attachment"
           type="file"
           hidden
-          accept="image/*"
+          accept="image/png,image/jpeg,image/gif,image/webp"
           ref={input}
           onChange={selectImage}
         />

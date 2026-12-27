@@ -167,6 +167,14 @@
   .message-list {
     @apply min-h-0 flex-1 overflow-y-auto px-6 py-6;
   }
+  .date-divider {
+    @apply my-4 flex items-center justify-center;
+  }
+  .date-divider span {
+    @apply rounded-full px-3 py-1 text-xs font-medium;
+    background: var(--field);
+    color: var(--muted);
+  }
   .message-line {
     @apply mb-4 flex items-end gap-2;
   }

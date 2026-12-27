@@ -19,11 +19,11 @@ const publicMessage = (message) => {
 };
 export const sendMessage = async (req, res) => {
   try {
-    const { text = "", image } = req.body;
+    const { text = "", image } = req.body || {};
     const receiverId = req.params.id,
       senderId = req.user._id;
     const clientMessageId =
-      req.body.clientMessageId || req.get("Idempotency-Key") || randomUUID();
+      req.body?.clientMessageId || req.get("Idempotency-Key") || randomUUID();
     if (!mongoose.isValidObjectId(receiverId))
       throw new RequestError(400, "Invalid recipient.");
     if (String(senderId) === receiverId)
@@ -184,7 +184,7 @@ export const getMessages = async (req, res) => {
 export const markRead = async (req, res) => {
   try {
     const id = req.params.id,
-      through = req.body.through;
+      through = req.body?.through;
     if (!mongoose.isValidObjectId(id) || !mongoose.isValidObjectId(through))
       throw new RequestError(400, "Invalid read receipt.");
     const boundary = await Message.findOne({

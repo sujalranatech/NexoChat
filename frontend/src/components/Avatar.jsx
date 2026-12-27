@@ -7,9 +7,10 @@ export default function Avatar({ user, className }) {
   const picture = getProfilePicture(user);
   const name = user?.fullName || user?.displayName || "User";
   const initials = name
+    .trim()
     .split(/\s+/)
     .slice(0, 2)
-    .map((word) => word[0])
+    .map((word) => word[0] || "")
     .join("");
   return (
     <span

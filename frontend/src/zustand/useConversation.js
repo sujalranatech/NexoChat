@@ -70,7 +70,19 @@ export const createConversationStore = (storage) => {
           typeof update === "function" ? update(state.messages) : update,
       })),
     mergeMessages: (incoming) =>
-      set((state) => ({ messages: mergeMessages(state.messages, incoming) })),
+      set((state) => ({
+        messages: mergeMessages(state.messages, incoming),
+        pendingMessages: state.pendingMessages.filter(
+          (pending) =>
+            !incoming.some(
+              (item) =>
+                !String(item._id).startsWith("pending:") &&
+                item.senderId === pending.senderId &&
+                item.clientMessageId &&
+                item.clientMessageId === pending.clientMessageId,
+            ),
+        ),
+      })),
     queueMessage: (message) =>
       set((state) => ({
         messages: mergeMessages(state.messages, [message]),
