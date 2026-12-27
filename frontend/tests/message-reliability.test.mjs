@@ -109,3 +109,24 @@ test("formatMessageDate returns Today, Yesterday, and formatted dates", () => {
   assert.equal(formatMessageDate("", ref), "");
   assert.equal(formatMessageDate("invalid", ref), "");
 });
+test("mergeMessages ignores responses for another conversation and scopes to active peer", () => {
+  const store = createConversationStore();
+  store.getState().setOwner("a");
+  store.getState().setSelectedConversation({ _id: "b" });
+  store.getState().mergeMessages([message], "b");
+  assert.equal(store.getState().messages.length, 1);
+  store.getState().setSelectedConversation({ _id: "c" });
+  assert.equal(store.getState().messages.length, 0);
+  // Stale response from conversation "b" arriving while viewing "c" must be ignored.
+  store.getState().mergeMessages([message], "b");
+  assert.equal(store.getState().messages.length, 0);
+  // Mixed payload without peerId still filters out messages not belonging to "c".
+  store.getState().mergeMessages([
+    message,
+    { _id: "server-2", senderId: "a", reciverId: "c", message: "For C", createdAt: now },
+  ]);
+  assert.deepEqual(
+    store.getState().messages.map((m) => m.message),
+    ["For C"],
+  );
+});

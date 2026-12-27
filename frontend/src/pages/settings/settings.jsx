@@ -11,6 +11,7 @@ import useUpdateProfile from "../../hooks/useUpdateProfile";
 import useTheme from "../../hooks/useTheme";
 import { isDefaultProfilePicture } from "../../utils/getProfilePicture";
 import Avatar from "../../components/Avatar";
+import Logo from "../../components/Logo";
 export default function Settings() {
   const { authUser } = useAuthContext();
   const { loading, updateProfile, error } = useUpdateProfile();
@@ -57,7 +58,10 @@ export default function Settings() {
           <IoChevronBack size={20} />
           Messages
         </Link>
-        <span className="text-sm font-semibold">NexoChat</span>
+        <div className="flex items-center gap-2">
+          <Logo className="size-6" />
+          <span className="text-sm font-semibold">NexoChat</span>
+        </div>
         <button
           className="icon-button"
           aria-label={

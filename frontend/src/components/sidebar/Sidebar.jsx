@@ -11,6 +11,7 @@ import useGetConversations from "../../hooks/useGetConversations";
 import { useAuthContext } from "../../context/AuthContext";
 import useLogout from "../../hooks/useLogout";
 import Avatar from "../Avatar";
+import Logo from "../Logo";
 export default function Sidebar() {
   const [search, setSearch] = useState("");
   const { conversations, loading, error, reload } = useGetConversations();
@@ -25,7 +26,10 @@ export default function Sidebar() {
     <aside className="sidebar" aria-label="Conversations">
       <div className="sidebar-top">
         <div className="toolbar">
-          <span className="eyebrow">NexoChat</span>
+          <div className="flex items-center gap-2">
+            <Logo className="size-6" />
+            <span className="eyebrow">NexoChat</span>
+          </div>
           <Link
             to="/settings"
             className="icon-button"

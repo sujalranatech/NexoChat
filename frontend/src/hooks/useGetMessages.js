@@ -48,7 +48,7 @@ export default function useGetMessages() {
               !controller.signal.aborted &&
               useConversation.getState().selectedConversation?._id === id
             )
-              useConversation.getState().mergeMessages(data.messages);
+              useConversation.getState().mergeMessages(data.messages, id);
             more = data.hasMore;
             cursor = data.nextCursor;
           }
@@ -59,7 +59,7 @@ export default function useGetMessages() {
             !controller.signal.aborted &&
             useConversation.getState().selectedConversation?._id === id
           ) {
-            useConversation.getState().mergeMessages(data.messages);
+            useConversation.getState().mergeMessages(data.messages, id);
             if (!initialized.current)
               setPage({ hasMore: data.hasMore, nextCursor: data.nextCursor });
             initialized.current = true;
@@ -96,7 +96,7 @@ export default function useGetMessages() {
         !controller.signal.aborted &&
         useConversation.getState().selectedConversation?._id === id
       ) {
-        useConversation.getState().mergeMessages(data.messages);
+        useConversation.getState().mergeMessages(data.messages, id);
         setPage({ hasMore: data.hasMore, nextCursor: data.nextCursor });
         return true;
       }

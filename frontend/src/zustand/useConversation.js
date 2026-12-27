@@ -69,20 +69,30 @@ export const createConversationStore = (storage) => {
         messages:
           typeof update === "function" ? update(state.messages) : update,
       })),
-    mergeMessages: (incoming) =>
-      set((state) => ({
-        messages: mergeMessages(state.messages, incoming),
-        pendingMessages: state.pendingMessages.filter(
-          (pending) =>
-            !incoming.some(
+    mergeMessages: (incoming, peerId) =>
+      set((state) => {
+        const activePeer = state.selectedConversation?._id;
+        if (peerId && activePeer !== peerId) return state;
+        const scoped = activePeer
+          ? incoming.filter(
               (item) =>
-                !String(item._id).startsWith("pending:") &&
-                item.senderId === pending.senderId &&
-                item.clientMessageId &&
-                item.clientMessageId === pending.clientMessageId,
-            ),
-        ),
-      })),
+                item.senderId === activePeer || item.reciverId === activePeer,
+            )
+          : incoming;
+        return {
+          messages: mergeMessages(state.messages, scoped),
+          pendingMessages: state.pendingMessages.filter(
+            (pending) =>
+              !scoped.some(
+                (item) =>
+                  !String(item._id).startsWith("pending:") &&
+                  item.senderId === pending.senderId &&
+                  item.clientMessageId &&
+                  item.clientMessageId === pending.clientMessageId,
+              ),
+          ),
+        };
+      }),
     queueMessage: (message) =>
       set((state) => ({
         messages: mergeMessages(state.messages, [message]),

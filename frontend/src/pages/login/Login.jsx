@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { signInWithPopup } from "firebase/auth";
-import { IoChatbubblesOutline } from "react-icons/io5";
 import { auth, googleProvider } from "../../firebase/firebase.config";
 import useLogin from "../../hooks/useLogin";
+import Logo from "../../components/Logo";
 export default function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -33,9 +33,7 @@ export default function Login() {
   return (
     <main className="auth-page">
       <section className="auth-card">
-        <span className="auth-mark">
-          <IoChatbubblesOutline aria-hidden="true" />
-        </span>
+        <Logo className="mb-6 size-14" />
         <p className="eyebrow mb-2">NexoChat</p>
         <h1>Welcome back.</h1>
         <p className="auth-description">

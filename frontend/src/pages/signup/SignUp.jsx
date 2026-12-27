@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { IoChatbubblesOutline } from "react-icons/io5";
 import useSignup from "../../hooks/useSignup";
+import Logo from "../../components/Logo";
 export default function SignUp() {
   const [inputs, setInputs] = useState({
     fullName: "",
@@ -32,9 +32,7 @@ export default function SignUp() {
   return (
     <main className="auth-page">
       <section className="auth-card">
-        <span className="auth-mark">
-          <IoChatbubblesOutline aria-hidden="true" />
-        </span>
+        <Logo className="mb-6 size-14" />
         <h1>Make yourself at home.</h1>
         <p className="auth-description">
           Create your NexoChat account and start a conversation.
