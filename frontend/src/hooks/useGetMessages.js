@@ -44,7 +44,10 @@ export default function useGetMessages() {
             const data = await fetchPage(
               "?after=" + encodeURIComponent(cursor),
             );
-            if (!controller.signal.aborted)
+            if (
+              !controller.signal.aborted &&
+              useConversation.getState().selectedConversation?._id === id
+            )
               useConversation.getState().mergeMessages(data.messages);
             more = data.hasMore;
             cursor = data.nextCursor;
@@ -52,7 +55,10 @@ export default function useGetMessages() {
         }
         if (!newest || !initialized.current) {
           const data = await fetchPage("");
-          if (!controller.signal.aborted) {
+          if (
+            !controller.signal.aborted &&
+            useConversation.getState().selectedConversation?._id === id
+          ) {
             useConversation.getState().mergeMessages(data.messages);
             if (!initialized.current)
               setPage({ hasMore: data.hasMore, nextCursor: data.nextCursor });

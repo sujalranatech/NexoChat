@@ -37,6 +37,21 @@ test("inbox previews, typing, unread counts, and read receipts update live", asy
     a.getByRole("log").getByText("Hello from Avery", { exact: true }),
   ).toBeVisible();
   await expect(a.locator('article[data-status="Read"]')).toHaveCount(1);
+  await send(a, "Second message");
+  await expect(a.getByRole("log").locator("article")).toHaveCount(2);
+  const boxes = await a
+    .getByRole("log")
+    .locator('article, [role="separator"]')
+    .evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return { top: rect.top, bottom: rect.bottom, height: rect.height };
+      }),
+    );
+  for (let i = 0; i < boxes.length; i++) {
+    expect(boxes[i].height).toBeGreaterThan(0);
+    if (i > 0) expect(boxes[i].top).toBeGreaterThanOrEqual(boxes[i - 1].bottom);
+  }
 });
 test("failed sends can be retried without duplicates", async ({ qa }) => {
   const { a, userB } = qa;

@@ -82,7 +82,7 @@ export default function Messages() {
         </div>
       )}
       {messages.length > 0 && (
-        <div className="flex min-h-full flex-col justify-end">
+        <div className="mt-auto">
           {messages.map((message, index) => {
             const dateLabel = formatMessageDate(message.createdAt);
             const prevDateLabel =
