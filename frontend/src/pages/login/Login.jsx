@@ -4,6 +4,8 @@ import { signInWithPopup } from "firebase/auth";
 import { auth, googleProvider } from "../../firebase/firebase.config";
 import useLogin from "../../hooks/useLogin";
 import Logo from "../../components/Logo";
+const popupUnavailableMessage =
+  "Google sign-in can't open in this browser tab. Refresh the page or try a private window with extensions turned off.";
 export default function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -19,12 +21,20 @@ export default function Login() {
     setGoogleLoading(true);
     setGoogleError("");
     try {
+      if (typeof window.open !== "function") {
+        setGoogleError(popupUnavailableMessage);
+        return;
+      }
       await signInWithPopup(auth, googleProvider);
     } catch (e) {
       setGoogleError(
-        e.code === "auth/popup-closed-by-user"
-          ? "Sign-in was cancelled. You can try again."
-          : "Google sign-in failed. " + e.message,
+        e.message?.includes("window.open")
+          ? popupUnavailableMessage
+          : e.code === "auth/popup-closed-by-user"
+            ? "Sign-in was cancelled. You can try again."
+            : e.code === "auth/popup-blocked"
+              ? "Your browser blocked the Google sign-in popup. Allow popups for this site, then try again."
+              : "Google sign-in failed. " + e.message,
       );
     } finally {
       setGoogleLoading(false);
