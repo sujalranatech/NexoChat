@@ -2,6 +2,8 @@
 
 Import `sujalranatech/NexoChat` from GitHub with the repository root `./` and the Services preset. The root `vercel.json` builds the Vite frontend and Express backend together. `/api/*`, `/socket.io/*`, and `/health` reach the backend; other paths reach the frontend. Both use the same HTTPS origin and cookies. No separate backend hosting or frontend API URL is needed.
 
+Set `VITE_FIREBASE_API_KEY` in the Vercel project environment for the frontend build (Production, and Preview if needed) to the restricted Firebase browser key. This value is visible in the browser; it is not a server credential. Set it before deploying this change, so Google sign-in continues to work.
+
 Set these server environment variables in the Vercel project before deployment:
 
 - `MONGO_DB_URI`: Atlas replica-set connection string.

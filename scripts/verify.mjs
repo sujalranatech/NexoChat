@@ -82,6 +82,8 @@ try {
     ),
     JWT_SECRET: randomBytes(32).toString("hex"),
     FIREBASE_PROJECT_ID: "nexochat-qa",
+    // Password-based QA does not contact Firebase; never use the production key.
+    VITE_FIREBASE_API_KEY: "nexochat-test-only-api-key",
     DNS_SERVERS: "",
     PORT: "5100",
     E2E_ORIGIN: "http://127.0.0.1:3100",

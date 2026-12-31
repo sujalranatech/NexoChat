@@ -29,6 +29,14 @@ Do not paste the replacement secret into source code, screenshots, test reports,
 
 Official instructions: https://cloudinary.com/documentation/solution_overview#rotating_api_keys_in_the_console
 
+## Firebase web configuration
+
+The frontend uses `VITE_FIREBASE_API_KEY` from its build environment instead of hardcoding a key in source. This is a public browser identifier, not a secret; it remains visible in the bundled JavaScript. Set appropriate API restrictions in Google Cloud and verify Firebase Authentication authorized domains. Keep service-account JSON and other server credentials out of all `VITE_*` variables. Use Firebase Security Rules and App Check as appropriate for any Firebase data services in use.
+
+Before replacing a browser key, test the replacement with a preview build, verify Google sign-in, and only then remove an obsolete key. Moving a key to an environment variable does not invalidate earlier commits.
+
+See https://firebase.google.com/docs/projects/api-keys.
+
 ## Deployment configuration
 
 Set NODE_ENV=production, APP_ORIGIN to the exact HTTPS origin, a strong JWT_SECRET, and a transaction-capable MongoDB URI. Use TLS at the hosting edge. Keep Firebase service-account JSON outside the repository or use Application Default Credentials.

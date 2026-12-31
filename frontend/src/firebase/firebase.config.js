@@ -5,10 +5,11 @@ import { getFirestore } from "firebase/firestore";
 // TODO: Add SDKs for Firebase products that you want to use
 // https://firebase.google.com/docs/web/setup#available-libraries
 
-// Your web app's Firebase configuration
+// Public Firebase web configuration. The environment value is still visible in
+// the compiled browser bundle; restrict it to the required Firebase APIs.
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "AIzaSyB4H6KllXIMFPBFfQGt7SRevVUqoktkFVQ",
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: "nexochat-49933.firebaseapp.com",
   projectId: "nexochat-49933",
   storageBucket: "nexochat-49933.firebasestorage.app",

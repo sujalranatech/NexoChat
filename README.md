@@ -22,7 +22,7 @@ npm ci --prefix backend
 npm ci --prefix frontend
 ```
 
-Configure `backend/.env` using `backend/.env.example`. MongoDB must support transactions: Atlas or a local replica set. Keep the Firebase service-account JSON at `backend/config/serviceAccountKey.json`, set `FIREBASE_SERVICE_ACCOUNT_PATH`, or supply the complete JSON in the server-only `FIREBASE_SERVICE_ACCOUNT_JSON` environment variable. Google Application Default Credentials are also supported.
+Copy `frontend/.env.example` to `frontend/.env.local` and set `VITE_FIREBASE_API_KEY` to the restricted browser API key from the Firebase web app configuration. This value is public in the compiled client bundle; never use a service-account key here. Configure `backend/.env` using `backend/.env.example`. MongoDB must support transactions: Atlas or a local replica set. Keep the Firebase service-account JSON at `backend/config/serviceAccountKey.json`, set `FIREBASE_SERVICE_ACCOUNT_PATH`, or supply the complete JSON in the server-only `FIREBASE_SERVICE_ACCOUNT_JSON` environment variable. Google Application Default Credentials are also supported.
 
 Cloudinary requires `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`. Keep these on the backend.
 
@@ -69,7 +69,7 @@ See `TESTING.md` for coverage and `SECURITY.md` for deployment and credential ro
 npm run build --prefix frontend
 ```
 
-Configure the backend environment with:
+Set `VITE_FIREBASE_API_KEY` in the frontend build environment before building. Configure the backend environment with:
 
 - `NODE_ENV=production`
 - A MongoDB replica-set connection URI.
